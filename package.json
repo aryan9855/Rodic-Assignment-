@@ -1,0 +1,39 @@
+{
+  "name": "rodic-grievance",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0",
+    "postgres": ">=15.0.0"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "setup": "node scripts/setup.js",
+    "build": "npm run build --workspace=backend && npm run build --workspace=frontend",
+    "migrate": "node ./node_modules/knex/bin/cli.js migrate:latest --knexfile backend/knexfile.js",
+    "seed": "node -r ts-node/register ./node_modules/knex/bin/cli.js seed:run --knexfile backend/knexfile.js",
+    "start": "node scripts/check-env.js && concurrently -k -p \"[{name}]\" -n \"backend,scheduler,frontend\" -c \"cyan,yellow,green\" \"npm run start:backend\" \"npm run start:scheduler\" \"npm run start:frontend\"",
+    "start:prod": "node scripts/check-env.js && concurrently -k -p \"[{name}]\" -n \"backend,scheduler\" -c \"cyan,yellow\" \"npm run start:prod:backend\" \"npm run start:prod:scheduler\"",
+    "start:prod:backend": "npm run start --workspace=backend",
+    "start:prod:scheduler": "npm run start:prod:scheduler --workspace=backend",
+    "start:backend": "npm run start:dev --workspace=backend",
+    "start:scheduler": "npm run scheduler --workspace=backend",
+    "start:frontend": "npm run dev --workspace=frontend",
+    "scheduler": "npm run scheduler --workspace=backend",
+    "reset": "node scripts/reset.js",
+    "test": "node scripts/run-tests.js",
+    "check-env": "node scripts/check-env.js"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.13",
+    "@neon/env": "^2.1.16",
+    "dotenv": "^16.4.5",
+    "pg": "^8.11.5"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
