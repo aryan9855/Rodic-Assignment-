@@ -19,3 +19,5 @@ services:
         sync: false
       - key: FRONTEND_URL
         sync: false
+      - key: VITE_DEMO_LOGIN_SHORTCUTS
+        value: "true"

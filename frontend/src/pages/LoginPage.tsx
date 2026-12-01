@@ -41,7 +41,10 @@ export const LoginPage: React.FC = () => {
     setError('');
   };
 
-  const showDemoChips = clockState === null || clockState.dev_mode;
+  const showDemoChips =
+    import.meta.env.DEV ||
+    clockState?.dev_mode === true ||
+    import.meta.env.VITE_DEMO_LOGIN_SHORTCUTS === 'true';
 
   return (
     <div className="min-h-screen grid md:grid-cols-2 bg-[var(--color-road)]">
