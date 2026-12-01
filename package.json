@@ -13,7 +13,7 @@
   "scripts": {
     "setup": "node scripts/setup.js",
     "build": "npm run build --workspace=backend && npm run build --workspace=frontend",
-    "migrate": "node ./node_modules/knex/bin/cli.js migrate:latest --knexfile backend/knexfile.js",
+    "migrate": "node -r ts-node/register ./node_modules/knex/bin/cli.js migrate:latest --knexfile backend/knexfile.js",
     "seed": "node -r ts-node/register ./node_modules/knex/bin/cli.js seed:run --knexfile backend/knexfile.js",
     "start": "node scripts/check-env.js && concurrently -k -p \"[{name}]\" -n \"backend,scheduler,frontend\" -c \"cyan,yellow,green\" \"npm run start:backend\" \"npm run start:scheduler\" \"npm run start:frontend\"",
     "start:prod": "node scripts/check-env.js && concurrently -k -p \"[{name}]\" -n \"backend,scheduler\" -c \"cyan,yellow\" \"npm run start:prod:backend\" \"npm run start:prod:scheduler\"",

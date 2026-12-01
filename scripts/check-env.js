@@ -55,52 +55,34 @@ async function main() {
   }
 
   // 3. PostgreSQL reachable
-  const adminUrl = dbUrl.replace(/\/[^\/]+$/, '/postgres');
-  const adminClient = new Client({ connectionString: adminUrl });
+  const dbClient = new Client({ connectionString: dbUrl });
+  let connected = false;
   try {
-    await adminClient.connect();
+    await dbClient.connect();
+    connected = true;
     pass('PostgreSQL reachable');
 
-    // 4. Database exists
-    const dbName = dbUrl.split('/').pop().split('?')[0];
-    const result = await adminClient.query(
-      `SELECT 1 FROM pg_database WHERE datname = $1`, [dbName]
+    // Connecting to the configured database also proves it exists.
+    const databaseResult = await dbClient.query('SELECT current_database() AS name');
+    pass(`Database "${databaseResult.rows[0].name}" exists`);
+
+    // 4. Migrations applied
+    const migResult = await dbClient.query(
+      `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'knex_migrations'`
     );
-    if (result.rows.length > 0) {
-      pass(`Database "${dbName}" exists`);
+    if (parseInt(migResult.rows[0].count, 10) > 0) {
+      const countResult = await dbClient.query('SELECT COUNT(*) FROM knex_migrations');
+      pass(`Migrations applied (${countResult.rows[0].count} migrations)`);
     } else {
-      fail(
-        `Database "${dbName}" does not exist`,
-        `Run: npm run setup  (or manually: createdb ${dbName})`
-      );
-    }
-
-    await adminClient.end();
-
-    // 5. Migrations applied (only if DB exists)
-    if (result.rows.length > 0) {
-      const dbClient = new Client({ connectionString: dbUrl });
-      try {
-        await dbClient.connect();
-        const migResult = await dbClient.query(
-          `SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'knex_migrations'`
-        );
-        if (parseInt(migResult.rows[0].count) > 0) {
-          const countResult = await dbClient.query('SELECT COUNT(*) FROM knex_migrations');
-          pass(`Migrations applied (${countResult.rows[0].count} migrations)`);
-        } else {
-          fail('Migrations not applied', 'Run: npm run setup  (or: cd backend && npx knex migrate:latest)');
-        }
-        await dbClient.end();
-      } catch (err) {
-        fail(`Could not check migrations: ${err.message}`, 'Run: npm run setup');
-      }
+      fail('Migrations not applied', 'Run: npm run setup  (or: cd backend && npx knex migrate:latest)');
     }
   } catch (err) {
     fail(
-      `PostgreSQL not reachable: ${err.message}`,
-      'Start PostgreSQL: on Windows run "net start postgresql-x64-15" or start the service from Services panel'
+      `PostgreSQL check failed: ${err.message}`,
+      'Check DATABASE_URL and ensure the configured PostgreSQL database is reachable'
     );
+  } finally {
+    if (connected) await dbClient.end();
   }
 
   console.log('');
