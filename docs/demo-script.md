@@ -3,10 +3,10 @@
 ## Minute 0:00 – 0:45 | Environment & Multi-Process Architecture
 1. Show terminal running `npm start` (Backend `:3000`, separate OS Scheduler process, Vite Frontend `:5173`).
 2. Open `http://localhost:5173`, sign in as **System Admin** (`admin@rodic.in` / `Admin@123`).
-3. Point out the header bar showing **Test Clock** (`DEV_MODE=true`) and active Variants (A, B, C, D).
+3. Point out the header bar showing **Server IST** (switches to **TEST CLOCK** when an override is active) and the dashboard's enabled Variants (A, B, C, D). For a deployed demo, set `ENABLE_TEST_CLOCK=true`; keep `DEV_MODE=false` and use disposable demo data.
 
 ## Minute 0:45 – 2:15 | Exact Acceptance Scenario (Live with Test Clock)
-1. Go to **Test Clock & Prove It** (`/admin/clock`). Set test clock to **Friday 2026-01-02 17:00 IST** (`2026-01-02T11:30:00Z`).
+1. Go to **Test Clock & Prove It** (`/admin/clock`). Under **Set Exact Timestamp (UTC ISO)**, keep `2026-01-02T11:30:00Z` and click **Set Time** to set **Friday 2026-01-02 17:00 IST**.
 2. Switch to **Contractor (RoadCo)** (`contractor1@roadco.in`). Open **Raise Grievance**.
    - Type a subject similar to an existing IPC bill to trigger the **Duplicate Warning Dialog**, then click *Create Anyway* (or enter a new subject).
    - Note Variant A: typing `2600000` shows the live "Fast-tracked to L2" banner; reset to `500000` so it starts at L1 and submit.

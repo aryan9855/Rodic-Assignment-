@@ -3,6 +3,7 @@ import { getDb } from '../db';
 import { ClockService } from '../clock/clock.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { AttachmentUpload, deleteAttachment, storeAttachment } from '../storage/attachment-storage';
 import {
   addWorkingDays,
   workingDaysBetween,
@@ -496,7 +497,7 @@ export class GrievancesService {
   /**
    * Public Attachments (Contractor & Officer)
    */
-  async addAttachment(grievanceId: number, file: { filename: string; originalname: string; mimetype: string; size: number }, user: AuthUser) {
+  async addAttachment(grievanceId: number, file: AttachmentUpload, user: AuthUser) {
     const db = getDb();
     const grievance = await db('grievances').where('id', grievanceId).first();
     if (!grievance) throw new NotFoundException(`Grievance #${grievanceId} not found`);
@@ -505,10 +506,12 @@ export class GrievancesService {
     }
 
     const now = await this.clockService.now();
-    const [att] = await db('attachments')
-      .insert({
+    const filename = await storeAttachment(file, false);
+    let att: any;
+    try {
+      [att] = await db('attachments').insert({
         grievance_id: grievanceId,
-        filename: file.filename,
+        filename,
         original_name: file.originalname,
         mime_type: file.mimetype,
         size_bytes: file.size,
@@ -517,6 +520,10 @@ export class GrievancesService {
         created_at: now,
       })
       .returning('*');
+    } catch (error) {
+      await deleteAttachment(filename);
+      throw error;
+    }
 
     await this.auditService.log({
       entityType: 'grievance',
@@ -546,7 +553,7 @@ export class GrievancesService {
   /**
    * Internal Attachments (separate table, strictly 404 for Contractor)
    */
-  async addInternalAttachment(grievanceId: number, file: { filename: string; originalname: string; mimetype: string; size: number }, user: AuthUser) {
+  async addInternalAttachment(grievanceId: number, file: AttachmentUpload, user: AuthUser) {
     if (user.role === 'CONTRACTOR') {
       throw new NotFoundException(`Grievance #${grievanceId} not found`);
     }
@@ -555,10 +562,12 @@ export class GrievancesService {
     if (!grievance) throw new NotFoundException(`Grievance #${grievanceId} not found`);
 
     const now = await this.clockService.now();
-    const [att] = await db('internal_attachments')
-      .insert({
+    const filename = await storeAttachment(file, true);
+    let att: any;
+    try {
+      [att] = await db('internal_attachments').insert({
         grievance_id: grievanceId,
-        filename: file.filename,
+        filename,
         original_name: file.originalname,
         mime_type: file.mimetype,
         size_bytes: file.size,
@@ -566,6 +575,10 @@ export class GrievancesService {
         created_at: now,
       })
       .returning('*');
+    } catch (error) {
+      await deleteAttachment(filename);
+      throw error;
+    }
 
     await this.auditService.log({
       entityType: 'internal_attachment',

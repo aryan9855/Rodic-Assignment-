@@ -7,6 +7,7 @@ import { DashboardService } from '../src/dashboard/dashboard.service';
 import { CalendarService } from '../src/calendar/calendar.service';
 import { EvidenceService } from '../src/evidence/evidence.service';
 import { NotificationsService } from '../src/notifications/notifications.service';
+import { deleteAttachment } from '../src/storage/attachment-storage';
 import { ClockService } from '../src/clock/clock.service';
 import { getDb } from '../src/db';
 import { AuthUser } from '../src/auth/auth.service';
@@ -148,7 +149,7 @@ describe('Standout Features (S1-S11) & Core Guarantees', () => {
     const note = await grievancesService.addInternalNote(grv.id, 'CANARY-INTERNAL-xyz secret note', officerL1);
     const att = await grievancesService.addInternalAttachment(
       grv.id,
-      { filename: 'secret.pdf', originalname: 'secret.pdf', mimetype: 'application/pdf', size: 100 },
+      { buffer: Buffer.from('secret contents'), originalname: 'secret.pdf', mimetype: 'application/pdf', size: 15 },
       officerL1,
     );
 
@@ -160,6 +161,7 @@ describe('Standout Features (S1-S11) & Core Guarantees', () => {
     // Officer CAN read them
     const officerNote = await grievancesService.getInternalNoteById(note.id, officerL1);
     expect(officerNote.id).toBe(note.id);
+    await deleteAttachment(att.filename);
   });
 
   it('S6: time-machine replay reconstructs state before/after escalation and pause', async () => {

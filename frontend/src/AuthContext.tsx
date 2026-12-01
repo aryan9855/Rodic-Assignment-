@@ -14,7 +14,7 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
-  clockState: { current_time: string; dev_mode: boolean; is_active: boolean } | null;
+  clockState: { current_time: string; test_clock_enabled: boolean; is_active: boolean } | null;
   refreshClock: () => Promise<void>;
 }
 
@@ -23,7 +23,7 @@ const AuthContext = createContext<AuthContextType | null>(null);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [clockState, setClockState] = useState<{ current_time: string; dev_mode: boolean; is_active: boolean } | null>(null);
+  const [clockState, setClockState] = useState<{ current_time: string; test_clock_enabled: boolean; is_active: boolean } | null>(null);
 
   const refreshClock = async () => {
     try {
@@ -46,6 +46,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setLoading(false);
     }
     refreshClock();
+    const intervalId = window.setInterval(() => {
+      void refreshClock();
+    }, 30000);
+    return () => window.clearInterval(intervalId);
   }, []);
 
   const login = async (email: string, password: string) => {

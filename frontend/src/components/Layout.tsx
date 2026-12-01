@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../AuthContext';
-import api, { formatISTBanner } from '../api';
+import api, { formatIST } from '../api';
 
 function getPageTitle(pathname: string): string {
   if (pathname.startsWith('/dashboard')) return 'Dashboard';
@@ -74,7 +74,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       ? [
           { to: '/admin/manage', label: 'Configuration', shortLabel: 'Config', icon: <Settings className="w-4 h-4" /> },
           { to: '/admin/audit', label: 'Audit trail', shortLabel: 'Audit', icon: <ShieldCheck className="w-4 h-4" /> },
-          ...(clockState?.dev_mode ? [{ to: '/admin/clock', label: 'Test clock & proofs', shortLabel: 'Clock', icon: <Clock className="w-4 h-4" /> }] : []),
+          ...(clockState?.test_clock_enabled ? [{ to: '/admin/clock', label: 'Test clock & proofs', shortLabel: 'Clock', icon: <Clock className="w-4 h-4" /> }] : []),
         ]
       : []),
   ];
@@ -193,19 +193,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
 
           <div className="flex items-center gap-3">
-            {clockState?.dev_mode && (
-              <Link
-                to={isAdmin ? '/admin/clock' : '#'}
+            {clockState?.test_clock_enabled && (
+              <div
                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-control)] text-xs font-medium border tabular-nums ${
                   clockState.is_active
                     ? 'bg-[var(--color-lane-yellow)] text-[var(--color-asphalt)] border-[#D19C00]'
-                    : 'bg-[var(--color-lane-yellow-soft)] text-[#6E5000] border-[#E8CF7C]'
+                    : 'bg-[var(--color-sign-green-soft)] text-[var(--color-sign-green)] border-[#B7DBCF]'
                 }`}
               >
                 <Clock className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden sm:inline">Test clock:</span>
-                <span className="font-semibold">{formatISTBanner(clockState.current_time)}</span>
-              </Link>
+                <span className="hidden sm:inline">{clockState.is_active ? 'TEST CLOCK:' : 'Server IST:'}</span>
+                <span className="font-semibold">{formatIST(clockState.current_time)}</span>
+              </div>
             )}
 
             <Link

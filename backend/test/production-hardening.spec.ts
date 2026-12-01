@@ -53,13 +53,18 @@ describe('Production Hardening & Health Check', () => {
 
   it('disables test clock mutations when DEV_MODE=false', async () => {
     const prevDev = process.env.DEV_MODE;
+    const prevTestClock = process.env.ENABLE_TEST_CLOCK;
     try {
       process.env.DEV_MODE = 'false';
+      delete process.env.ENABLE_TEST_CLOCK;
       await expect(
         clockController.set({ user: { id: 1 } }, { time: '2026-01-01T00:00:00Z' }),
       ).rejects.toThrow(ForbiddenException);
     } finally {
-      process.env.DEV_MODE = prevDev;
+      if (prevDev === undefined) delete process.env.DEV_MODE;
+      else process.env.DEV_MODE = prevDev;
+      if (prevTestClock === undefined) delete process.env.ENABLE_TEST_CLOCK;
+      else process.env.ENABLE_TEST_CLOCK = prevTestClock;
     }
   });
 });

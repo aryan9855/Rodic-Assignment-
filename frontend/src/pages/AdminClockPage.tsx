@@ -21,10 +21,10 @@ export const AdminClockPage: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  if (!clockState?.dev_mode) {
+  if (!clockState?.test_clock_enabled) {
     return (
       <div className="p-8 bg-[var(--color-paper)] rounded-[var(--radius-panel)] border border-[var(--color-border)] text-center text-sm text-[var(--color-muted)]">
-        Test clock and proof controls are disabled when DEV_MODE is off.
+        Test clock and proof controls are disabled.
       </div>
     );
   }
@@ -156,7 +156,7 @@ export const AdminClockPage: React.FC = () => {
           <form onSubmit={handleSetClock} className="flex flex-wrap gap-2 items-end">
             <div className="flex-1 min-w-[200px]">
               <label htmlFor="exact-iso-time" className="block text-xs text-white/75 mb-1">
-                Exact UTC ISO timestamp (Fri 17:00 IST = 2026-01-02T11:30:00Z)
+                Set Exact Timestamp (UTC ISO) · Friday 17:00 IST = 2026-01-02T11:30:00Z
               </label>
               <input
                 id="exact-iso-time"
@@ -167,7 +167,7 @@ export const AdminClockPage: React.FC = () => {
               />
             </div>
             <Button type="submit" variant="primary" loading={busy}>
-              Set clock
+              Set Time
             </Button>
           </form>
 

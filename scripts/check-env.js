@@ -45,6 +45,19 @@ async function main() {
     } else {
       pass('DEV_MODE is off');
     }
+    if (process.env.ENABLE_TEST_CLOCK === 'true') {
+      console.log(`${YELLOW}⚠ Test clock is enabled; use only with disposable demo data.${RESET}`);
+    }
+    if (process.env.ENABLE_EMAIL_NOTIFICATIONS === 'true') {
+      if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
+        fail(
+          'Resend email notifications are enabled but credentials are missing',
+          'Set RESEND_API_KEY and RESEND_FROM_EMAIL in Render',
+        );
+      } else {
+        pass('Resend email notifications configured');
+      }
+    }
   }
 
   // 3. DATABASE_URL set

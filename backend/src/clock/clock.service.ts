@@ -1,17 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { getDb } from '../db';
 
+export function isTestClockEnabled(): boolean {
+  return process.env.DEV_MODE === 'true' || process.env.ENABLE_TEST_CLOCK === 'true';
+}
+
 @Injectable()
 export class ClockService {
   /**
-   * Returns current time. In DEV_MODE, reads from test_clock table.
+   * Returns current time. When the test clock is enabled, reads from test_clock table.
    * In production, returns real UTC time.
    *
    * THIS IS THE ONLY PLACE IN THE CODEBASE WHERE SYSTEM TIME IS READ.
    * All other code must inject and use ClockService.now().
    */
   async now(): Promise<Date> {
-    if (process.env.DEV_MODE === 'true') {
+    if (isTestClockEnabled()) {
       try {
         const db = getDb();
         const rows = await db('test_clock').select('current_time', 'is_active').limit(1);
@@ -26,9 +30,7 @@ export class ClockService {
   }
 
   async set(time: Date): Promise<void> {
-    if (process.env.DEV_MODE !== 'true') {
-      throw new Error('Test clock only available in DEV_MODE');
-    }
+    if (!isTestClockEnabled()) throw new Error('Test clock is not enabled');
     const db = getDb();
     await db('test_clock').update({ current_time: time, is_active: true, updated_at: new Date(Date.now()) });
   }
@@ -42,9 +44,7 @@ export class ClockService {
   }
 
   async reset(): Promise<void> {
-    if (process.env.DEV_MODE !== 'true') {
-      throw new Error('Test clock only available in DEV_MODE');
-    }
+    if (!isTestClockEnabled()) throw new Error('Test clock is not enabled');
     const db = getDb();
     await db('test_clock').update({ current_time: null, is_active: false, updated_at: new Date(Date.now()) });
   }

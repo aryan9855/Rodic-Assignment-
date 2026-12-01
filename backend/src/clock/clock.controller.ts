@@ -1,5 +1,5 @@
 import { Controller, Post, Body, Get, UseGuards, Req, ForbiddenException } from '@nestjs/common';
-import { ClockService } from './clock.service';
+import { ClockService, isTestClockEnabled } from './clock.service';
 import { AuditService } from '../audit/audit.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -13,31 +13,31 @@ export class ClockController {
     private readonly auditService: AuditService,
   ) {}
 
-  private assertDevMode() {
-    if (process.env.DEV_MODE !== 'true') {
-      throw new ForbiddenException('Test clock is disabled when DEV_MODE is off');
+  private assertTestClockEnabled() {
+    if (!isTestClockEnabled()) {
+      throw new ForbiddenException('Test clock is disabled');
     }
   }
 
   @Get()
   async getCurrent() {
     const now = await this.clockService.now();
-    const devMode = process.env.DEV_MODE === 'true';
+    const testClockEnabled = isTestClockEnabled();
     let isActive = false;
-    if (devMode) {
+    if (testClockEnabled) {
       try {
         const row = await getDb()('test_clock').select('is_active').first();
         isActive = !!row?.is_active;
       } catch {}
     }
-    return { current_time: now.toISOString(), dev_mode: devMode, is_active: isActive };
+    return { current_time: now.toISOString(), test_clock_enabled: testClockEnabled, is_active: isActive };
   }
 
   @Post('set')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
   async set(@Req() req: any, @Body() body: { time: string }) {
-    this.assertDevMode();
+    this.assertTestClockEnabled();
     const prev = await this.clockService.now();
     const target = new Date(body.time);
     await this.clockService.set(target);
@@ -57,7 +57,7 @@ export class ClockController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
   async advance(@Req() req: any, @Body() body: { days?: number; hours?: number }) {
-    this.assertDevMode();
+    this.assertTestClockEnabled();
     const prev = await this.clockService.now();
     const next = await this.clockService.advance(body.days || 0, body.hours || 0);
     await this.auditService.log({
@@ -76,7 +76,7 @@ export class ClockController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
   async reset(@Req() req: any) {
-    this.assertDevMode();
+    this.assertTestClockEnabled();
     const prev = await this.clockService.now();
     await this.clockService.reset();
     const now = await this.clockService.now();

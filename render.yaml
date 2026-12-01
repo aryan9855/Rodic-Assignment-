@@ -4,13 +4,17 @@ services:
     runtime: node
     plan: free
     buildCommand: npm ci --include=dev && npm run build
-    startCommand: npm run migrate && npm run start:prod
+    startCommand: npm run migrate && npm run check-env && npm run start:prod:backend
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
       - key: DEV_MODE
         value: "false"
+      - key: ENABLE_TEST_CLOCK
+        value: "true"
+      - key: ENABLE_EMAIL_NOTIFICATIONS
+        value: "true"
       - key: DATABASE_SSL
         value: "true"
       - key: JWT_SECRET
@@ -18,6 +22,10 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: FRONTEND_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
         sync: false
       - key: VITE_DEMO_LOGIN_SHORTCUTS
         value: "true"

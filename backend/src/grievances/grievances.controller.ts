@@ -12,29 +12,14 @@ import {
   UseInterceptors,
   UploadedFile,
   BadRequestException,
-  NotFoundException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import * as path from 'path';
-import * as fs from 'fs';
+import { memoryStorage } from 'multer';
 import { Response } from 'express';
 import { GrievancesService, CreateGrievanceDto } from './grievances.service';
 import { AuditService } from '../audit/audit.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-
-function resolveUploadDir(): string {
-  if (process.env.UPLOAD_DIR) return path.resolve(process.env.UPLOAD_DIR);
-  const rootCandidate = path.resolve(process.cwd(), 'backend');
-  return fs.existsSync(rootCandidate)
-    ? path.resolve(process.cwd(), 'uploads')
-    : path.resolve(process.cwd(), '../uploads');
-}
-
-const UPLOAD_DIR = resolveUploadDir();
-if (!fs.existsSync(UPLOAD_DIR)) {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-}
+import { readAttachment } from '../storage/attachment-storage';
 
 const ALLOWED_MIME_TYPES = new Set([
   'application/pdf',
@@ -50,13 +35,7 @@ const ALLOWED_MIME_TYPES = new Set([
 ]);
 
 const uploadOptions = {
-  storage: diskStorage({
-    destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
-    filename: (_req, file, cb) => {
-      const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
-      cb(null, `${Math.random().toString(36).slice(2)}-${safeName}`);
-    },
-  }),
+  storage: memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB max
   fileFilter: (_req: any, file: any, cb: (err: Error | null, accept: boolean) => void) => {
     if (ALLOWED_MIME_TYPES.has(file.mimetype)) {
@@ -141,9 +120,8 @@ export class GrievancesController {
   @Get(':id/attachments/:attId')
   async downloadAttachment(@Req() req: any, @Param('id') id: string, @Param('attId') attId: string, @Res() res: Response) {
     const att = await this.grievancesService.getPublicAttachment(Number(id), Number(attId), req.user);
-    const fullPath = path.join(UPLOAD_DIR, att.filename);
-    if (!fs.existsSync(fullPath)) throw new NotFoundException('File not found on disk');
-    res.download(fullPath, att.original_name);
+    const bytes = await readAttachment(att.filename);
+    res.type(att.mime_type || 'application/octet-stream').attachment(att.original_name).send(bytes);
   }
 
   @Get(':id/internal-notes')
@@ -172,9 +150,8 @@ export class GrievancesController {
   @Get(':id/internal-attachments/:attId')
   async downloadInternalAttachment(@Req() req: any, @Param('id') _id: string, @Param('attId') attId: string, @Res() res: Response) {
     const att = await this.grievancesService.getInternalAttachmentById(Number(attId), req.user);
-    const fullPath = path.join(UPLOAD_DIR, att.filename);
-    if (!fs.existsSync(fullPath)) throw new NotFoundException('File not found on disk');
-    res.download(fullPath, att.original_name);
+    const bytes = await readAttachment(att.filename);
+    res.type(att.mime_type || 'application/octet-stream').attachment(att.original_name).send(bytes);
   }
 
   @Get(':id/deadline-explain')

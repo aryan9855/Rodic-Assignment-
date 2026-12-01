@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, FolderOpen } from 'lucide-react';
 import api from '../api';
 import { useAuth } from '../AuthContext';
-import { Button, PageHeader, StatStrip, Skeleton, EmptyState } from '../components/ui';
+import { Button, PageHeader, StatStrip, Skeleton, EmptyState, DataTable } from '../components/ui';
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
@@ -64,6 +64,10 @@ export const DashboardPage: React.FC = () => {
 
   const bucketKeys = ['0-7', '8-15', '16-30', '30+'];
   const maxBucket = Math.max(1, ...bucketKeys.map((k) => Number(data.ageing_buckets?.[k] || 0)));
+  const totalGrievances = Number(data.total_grievances || 0);
+  const breachRatePercent = totalGrievances > 0
+    ? ((Number(data.breached_count || 0) / totalGrievances) * 100).toFixed(1)
+    : '0.0';
 
   const sortedOfficers = [...(data.officer_performance || [])].sort(
     (a, b) => b.breach_rate_percent - a.breach_rate_percent || b.at_risk_count - a.at_risk_count
@@ -72,7 +76,7 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Operations dashboard"
+        title="Executive Grievance Dashboard"
         description="Working-day SLA health, ageing distribution, and officer accountability across packages"
         actions={
           <div className="flex gap-2">
@@ -90,13 +94,28 @@ export const DashboardPage: React.FC = () => {
         }
       />
 
+      <div
+        aria-label="Variants enabled: A, B, C, D"
+        className="flex flex-wrap items-center gap-2 rounded-[var(--radius-panel)] border border-[var(--color-border)] bg-[var(--color-paper)] px-4 py-3"
+      >
+        <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted)]">Variants Enabled</span>
+        {['A', 'B', 'C', 'D'].map((variant) => (
+          <span
+            key={variant}
+            className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-[var(--color-sign-green-soft)] px-2 text-xs font-bold text-[var(--color-sign-green)]"
+          >
+            {variant}
+          </span>
+        ))}
+      </div>
+
       {/* Single KPI Strip with vertical dividers */}
       <StatStrip
         items={[
           { label: 'Open grievances', value: data.open_count, sublabel: `of ${data.total_grievances} total`, tone: 'default' },
           { label: 'Due within 1 day', value: dueSoonCount, sublabel: 'Requires immediate action', tone: dueSoonCount > 0 ? 'yellow' : 'default' },
           { label: 'Overdue', value: overdueCount, sublabel: 'Pending escalation cycle', tone: overdueCount > 0 ? 'red' : 'default' },
-          { label: 'Breached', value: data.breached_count, sublabel: 'Level 3 SLA expired', tone: data.breached_count > 0 ? 'red' : 'default' },
+          { label: 'Breach Rate', value: `${breachRatePercent}%`, sublabel: `${data.breached_count} of ${totalGrievances} grievances breached`, tone: data.breached_count > 0 ? 'red' : 'default' },
           { label: 'Avg resolution', value: `${data.avg_resolution_working_days}d`, sublabel: `${data.resolved_count} resolved in working days`, tone: 'green' },
         ]}
       />
@@ -166,7 +185,7 @@ export const DashboardPage: React.FC = () => {
             </section>
           </div>
 
-          {/* Ageing Buckets (Columns) & Officer Breach Rate (Sorted Bar List) */}
+          {/* Ageing buckets and S8 officer risk radar */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <section className="bg-[var(--color-paper)] border border-[var(--color-border)] rounded-[var(--radius-panel)] p-5 space-y-4">
               <div>
@@ -204,40 +223,36 @@ export const DashboardPage: React.FC = () => {
             <section className="bg-[var(--color-paper)] border border-[var(--color-border)] rounded-[var(--radius-panel)] p-5 space-y-4">
               <div>
                 <h2 className="font-display text-[20px] font-semibold text-[var(--color-asphalt)]">
-                  Breach rate and risk by officer
+                  S8 SLA Risk Radar
                 </h2>
-                <p className="text-xs text-[var(--color-muted)]">Sorted by breach percentage across assigned grievances</p>
+                <p className="text-xs text-[var(--color-muted)]">Officer breach rates and open grievances at risk, sorted by breach percentage</p>
               </div>
 
               {sortedOfficers.length === 0 ? (
                 <p className="text-sm text-[var(--color-muted)]">No officer metrics available.</p>
               ) : (
-                <div className="space-y-3.5">
+                <DataTable
+                  headers={[
+                    { key: 'officer', label: 'Officer' },
+                    { key: 'assigned', label: 'Assigned', align: 'right' },
+                    { key: 'risk', label: 'At risk', align: 'right' },
+                    { key: 'breached', label: 'Breached', align: 'right' },
+                    { key: 'rate', label: 'Breach rate', align: 'right' },
+                  ]}
+                >
                   {sortedOfficers.map((off) => (
-                    <div key={off.officer_id} className="space-y-1.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                        <div>
-                          <span className="font-medium text-[var(--color-asphalt)]">{off.officer_name}</span>
-                          <span className="text-xs text-[var(--color-muted)] ml-2">
-                            {off.total_assigned} assigned
-                            {off.at_risk_count > 0 && ` · ${off.at_risk_count} at risk`}
-                          </span>
-                        </div>
-                        <span className="font-display font-bold text-sm tabular-nums text-[var(--color-asphalt)]">
-                          {off.breach_rate_percent}% ({off.breached_count} breached)
-                        </span>
-                      </div>
-                      <div className="h-2.5 w-full bg-[var(--color-road)] rounded-[3px] overflow-hidden">
-                        <div
-                          className={`h-full rounded-[3px] ${
-                            off.breach_rate_percent > 0 ? 'bg-[var(--color-signal-red)]' : 'bg-[var(--color-sign-green)]'
-                          }`}
-                          style={{ width: `${Math.max(off.breach_rate_percent > 0 ? 6 : 0, Math.min(100, off.breach_rate_percent))}%` }}
-                        />
-                      </div>
-                    </div>
+                    <tr key={off.officer_id}>
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-[var(--color-asphalt)]">{off.officer_name}</div>
+                        <div className="text-xs text-[var(--color-muted)]">{String(off.role).replace(/_/g, ' ')}</div>
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums">{off.total_assigned}</td>
+                      <td className="px-4 py-3 text-right font-semibold tabular-nums">{off.at_risk_count}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{off.breached_count}</td>
+                      <td className="px-4 py-3 text-right font-semibold tabular-nums">{off.breach_rate_percent}%</td>
+                    </tr>
                   ))}
-                </div>
+                </DataTable>
               )}
             </section>
           </div>

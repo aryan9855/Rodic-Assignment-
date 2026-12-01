@@ -1,7 +1,7 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { getDb } from '../db';
-import { ClockService } from '../clock/clock.service';
+import { ClockService, isTestClockEnabled } from '../clock/clock.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { EscalationService } from '../escalation/escalation.service';
@@ -160,8 +160,8 @@ export class AdminService {
    * (c) Security self-check -> verify canary strings never leak
    */
   async runLiveProof(testType: 'concurrent_schedulers' | 'simulate_restart' | 'security_self_check') {
-    if (process.env.DEV_MODE !== 'true') {
-      throw new BadRequestException('Proof panel is disabled when dev mode is off');
+    if (!isTestClockEnabled()) {
+      throw new BadRequestException('Proof panel is disabled when the test clock is off');
     }
 
     const db = getDb();

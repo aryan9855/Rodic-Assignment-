@@ -1,6 +1,6 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { getDb } from './db';
-import { ClockService } from './clock/clock.service';
+import { ClockService, isTestClockEnabled } from './clock/clock.service';
 
 @Controller('api/health')
 export class HealthController {
@@ -16,6 +16,7 @@ export class HealthController {
         db: 'connected',
         environment: process.env.NODE_ENV || 'development',
         dev_mode: process.env.DEV_MODE === 'true',
+        test_clock_enabled: isTestClockEnabled(),
         time_utc: now.toISOString(),
       };
     } catch (err: any) {

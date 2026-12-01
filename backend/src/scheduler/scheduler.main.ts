@@ -5,8 +5,16 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module';
 import { EscalationService } from '../escalation/escalation.service';
 import { ClockService } from '../clock/clock.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 async function bootstrap() {
+  if (
+    process.env.ENABLE_EMAIL_NOTIFICATIONS === 'true' &&
+    (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL)
+  ) {
+    throw new Error('Email notifications are enabled but RESEND_API_KEY or RESEND_FROM_EMAIL is missing');
+  }
+
   const pid = process.pid;
   console.log(`[Scheduler Process ${pid}] Starting background SLA Escalation Engine...`);
 
@@ -16,6 +24,7 @@ async function bootstrap() {
 
   const escalationService = app.get(EscalationService);
   const clockService = app.get(ClockService);
+  const notificationsService = app.get(NotificationsService);
 
   console.log(`[Scheduler Process ${pid}] Connected to database and ready.`);
 
@@ -33,6 +42,7 @@ async function bootstrap() {
           `[Scheduler ${pid}] Cycle at ${now.toISOString()} -> Escalated: ${res.escalatedCount}, Breached: ${res.breachedCount}, Auto-Closed: ${res.autoClosedCount}, Duplicate Rejections: ${res.duplicateRejections}`,
         );
       }
+      await notificationsService.deliverPendingEmails();
     } catch (err: any) {
       console.error(`[Scheduler ${pid}] Error in escalation cycle:`, err.message);
     } finally {

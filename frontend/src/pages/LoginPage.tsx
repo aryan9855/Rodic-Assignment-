@@ -43,7 +43,7 @@ export const LoginPage: React.FC = () => {
 
   const showDemoChips =
     import.meta.env.DEV ||
-    clockState?.dev_mode === true ||
+    clockState?.test_clock_enabled === true ||
     import.meta.env.VITE_DEMO_LOGIN_SHORTCUTS === 'true';
 
   return (
