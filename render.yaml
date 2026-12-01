@@ -11,8 +11,6 @@ services:
         value: production
       - key: DEV_MODE
         value: "false"
-      - key: PORT
-        value: "3000"
       - key: DATABASE_SSL
         value: "true"
       - key: JWT_SECRET
