@@ -1,14 +1,14 @@
 # Free deployment services
 
-The Render web service runs the API and React app. Render's free web service can sleep, so the SLA scheduler runs separately on an always-on Oracle Cloud VM. Neon stores the database, and Resend delivers email notifications.
+The Render web service runs the API and React app. Render's free web service can sleep, so the SLA scheduler runs separately on an always-on Oracle Cloud VM. Neon stores the database. In-app notifications work without an email provider; Resend email delivery is optional and disabled by default.
 
 Attachments use the application's local filesystem. Files on Render's free service are ephemeral and can be lost when the service restarts or redeploys. The app's upload/download routes retain their authentication and contractor/internal-attachment authorization checks.
 
-## Configure Resend
+## Enable email with Resend (optional)
 
 1. Create a Resend API key and verify the sender domain/address in Resend.
-2. Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL` in Render. The email integration queues a separate email for every in-app notification and retries transient failures up to five times.
-3. Ensure account email addresses in the app are real, deliverable addresses. Seed/demo addresses may not accept mail.
+2. Set `ENABLE_EMAIL_NOTIFICATIONS=true`, `RESEND_API_KEY`, and `RESEND_FROM_EMAIL` in Render and in the Oracle scheduler environment. The email integration queues a separate email for every in-app notification and retries transient failures up to five times.
+3. Ensure account email addresses in the app are real, deliverable addresses. Seed/demo addresses may not accept mail. Leave `ENABLE_EMAIL_NOTIFICATIONS=false` to use in-app notifications only.
 
 The database migration adds retry state to the existing notification outbox. Render runs migrations at startup.
 
@@ -24,9 +24,7 @@ The database migration adds retry state to the existing notification outbox. Ren
    DATABASE_SSL=true
    DEV_MODE=false
    ENABLE_TEST_CLOCK=true
-   ENABLE_EMAIL_NOTIFICATIONS=true
-   RESEND_API_KEY=<Resend API key>
-   RESEND_FROM_EMAIL=<verified sender address>
+   ENABLE_EMAIL_NOTIFICATIONS=false
    JWT_SECRET=<strong random secret>
    ```
 

@@ -14,7 +14,7 @@ services:
       - key: ENABLE_TEST_CLOCK
         value: "true"
       - key: ENABLE_EMAIL_NOTIFICATIONS
-        value: "true"
+        value: "false"
       - key: DATABASE_SSL
         value: "true"
       - key: JWT_SECRET
@@ -22,10 +22,6 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: FRONTEND_URL
-        sync: false
-      - key: RESEND_API_KEY
-        sync: false
-      - key: RESEND_FROM_EMAIL
         sync: false
       - key: VITE_DEMO_LOGIN_SHORTCUTS
         value: "true"
