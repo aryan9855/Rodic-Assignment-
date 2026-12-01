@@ -19,9 +19,7 @@ function withSsl(url) {
   return url;
 }
 
-const prodMigrationsDir = path.resolve(__dirname, 'dist/migrations');
 const prodSeedsDir = path.resolve(__dirname, 'dist/seeds');
-const useCompiledProd = fs.existsSync(prodMigrationsDir);
 
 const config = {
   development: {
@@ -60,10 +58,10 @@ const config = {
     client: 'pg',
     connection: withSsl(process.env.DATABASE_URL),
     migrations: {
-      directory: useCompiledProd ? prodMigrationsDir : path.resolve(__dirname, 'migrations'),
+      directory: path.resolve(__dirname, 'migrations'),
       tableName: 'knex_migrations',
-      extension: useCompiledProd ? 'js' : 'ts',
-      loadExtensions: useCompiledProd ? ['.js'] : ['.ts', '.js'],
+      extension: 'ts',
+      loadExtensions: ['.ts', '.js'],
     },
     seeds: {
       directory: fs.existsSync(prodSeedsDir) ? prodSeedsDir : path.resolve(__dirname, 'seeds'),
