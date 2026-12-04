@@ -272,6 +272,3 @@ Or run them as two separate managed services (`systemd` / `pm2`):
 
 ### Step 5: Reverse Proxy (TLS) & Health Check
 Terminate HTTPS in Nginx/Caddy and proxy to `http://127.0.0.1:3000`, pointing health checks to `GET /api/health` (`200 OK` with `{ "status": "ok", "db": "connected" }`).
-
-#   R o d i c - A s s i g n m e n t -  
- 
