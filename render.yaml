@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     buildCommand: npm ci --include=dev && npm run build
-    startCommand: npm run migrate && npm run check-env && npm run start:prod:backend
+    startCommand: npm run migrate && npm run start:prod
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
